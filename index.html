@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Hael's Mega Word 9000</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; outline: none; }
+        body { margin: 0; font-family: 'Pretendard', sans-serif; background: #0F172A; color: #F8FAFC; overflow: hidden; }
+        .container { max-width: 500px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; }
+        .screen { display: none; padding: 30px; flex-direction: column; flex-grow: 1; justify-content: center; }
+        .active { display: flex; animation: slideUp 0.4s cubic-bezier(0.23, 1, 0.32, 1); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 32px; padding: 40px 20px; text-align: center; }
+        .hero-icon { font-size: 80px; margin-bottom: 20px; filter: drop-shadow(0 0 20px #38BDF8); }
+        .title { font-size: 32px; font-weight: 900; background: linear-gradient(to right, #38BDF8, #818CF8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .count-badge { background: #334155; padding: 8px 16px; border-radius: 12px; font-size: 14px; color: #94A3B8; margin: 20px 0 40px; border: 1px solid #475569; }
+
+        .btn { border: none; border-radius: 20px; padding: 22px; font-size: 18px; font-weight: 800; cursor: pointer; transition: 0.2s; width: 100%; margin-bottom: 15px; }
+        .btn-main { background: #38BDF8; color: #0F172A; box-shadow: 0 10px 25px rgba(56, 189, 248, 0.3); }
+        .btn-main:active { transform: scale(0.96); opacity: 0.9; }
+
+        .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .progress-dot { font-size: 14px; color: #38BDF8; font-weight: bold; }
+        .word-card { background: #1E293B; border-radius: 28px; padding: 60px 20px; text-align: center; margin-bottom: 30px; border: 1px solid #334155; }
+        .word-card h2 { font-size: 48px; margin: 0; letter-spacing: -1px; }
+
+        .choice-list { display: grid; gap: 12px; }
+        .choice-btn { background: #1E293B; border: 1px solid #334155; border-radius: 20px; padding: 20px; font-size: 17px; color: #F8FAFC; text-align: center; cursor: pointer; transition: 0.2s; }
+        .correct { background: #10B981 !important; border-color: #10B981 !important; }
+        .wrong { background: #EF4444 !important; border-color: #EF4444 !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="home" class="screen active">
+        <div class="glass-card">
+            <div class="hero-icon">💎</div>
+            <div class="title">MEGA QUEST 9000</div>
+            <div class="count-badge">DATABASE: <span id="db-count">0</span> WORDS</div>
+            <button class="btn btn-main" onclick="startQuest()">데이터 20개 추출 시작</button>
+        </div>
+    </div>
+
+    <div id="quiz" class="screen">
+        <div class="q-header">
+            <div class="progress-dot" id="q-num">STEP 01/20</div>
+            <div id="score-text" style="color:#94A3B8">SCORE: 0</div>
+        </div>
+        <div class="word-card"><h2 id="display-word">Loading</h2></div>
+        <div class="choice-list" id="choice-area"></div>
+    </div>
+</div>
+
+<script>
+    // 1. 카테고리별 데이터 정리
+    const baseWords = [
+        {w: "Acknowledge", m: "인정하다"}, {w: "Determine", m: "결정하다"},
+        {w: "Sustainable", m: "지속 가능한"}, {w: "Significant", m: "중요한"},
+        {w: "Environment", m: "환경"}, {w: "Consequence", m: "결과"},
+        {w: "Accomplish", m: "성취하다"}, {w: "Sufficient", m: "충분한"},
+        {w: "Experience", m: "경험"}, {w: "Habit", m: "습관"},
+        {w: "Routine", m: "일상"}, {w: "Schedule", m: "일정"},
+        {w: "Activity", m: "활동"}, {w: "Neighbor", m: "이웃"},
+        {w: "Laundry", m: "세탁"}, {w: "Grocery", m: "식료품"},
+        {w: "Health", m: "건강"}, {w: "Exercise", m: "운동"},
+        {w: "Appointment", m: "약속"}, {w: "Invitation", m: "초대"},
+        {w: "Celebrate", m: "축하하다"}, {w: "Gather", m: "모이다"},
+        {w: "Relax", m: "쉬다"}, {w: "Belong", m: "속하다"},
+        {w: "Rent", m: "빌리다"}, {w: "Repair", m: "수리하다"},
+        {w: "Decorate", m: "장식하다"}, {w: "Comfort", m: "편안함"},
+        {w: "Convenient", m: "편리한"}, {w: "Modern", m: "현대의"},
+        {w: "Traditional", m: "전통적인"}, {w: "Local", m: "지역의"},
+        {w: "Global", m: "세계적인"}, {w: "Travel", m: "여행"},
+        {w: "Passenger", m: "승객"}, {w: "Destination", m: "목적지"},
+        {w: "Budget", m: "예산"}, {w: "Receipt", m: "영수증"},
+        {w: "Discount", m: "할인"}, {w: "Refund", m: "환불"},
+        {w: "Customer", m: "고객"}, {w: "Delivery", m: "배달"},
+        {w: "Service", m: "서비스"}, {w: "Quality", m: "질"},
+        {w: "Quantity", m: "양"}, {w: "Standard", m: "표준"},
+        {w: "Variety", m: "다양성"}, {w: "Improve", m: "개선하다"},
+        {w: "Maintain", m: "유지하다"}, {w: "Replace", m: "교체하다"},
+        {w: "Waste", m: "낭비하다"}, {w: "Value", m: "가치"},
+        {w: "Goal", m: "목표"}, {w: "Opportunity", m: "기회"},
+        {w: "Advice", m: "조언"}, {w: "Success", m: "성공"},
+        {w: "Failure", m: "실패"}, {w: "Effort", m: "노력"}
+    ];
+
+    const personalityWords = [
+        {w: "Confident", m: "자신감 있는"}, {w: "Creative", m: "창의적인"},
+        {w: "Generous", m: "관대한"}, {w: "Humble", m: "겸손한"},
+        {w: "Patient", m: "인내심 있는"}, {w: "Honest", m: "정직한"},
+        {w: "Brave", m: "용감한"}, {w: "Shy", m: "부끄러워하는"},
+        {w: "Selfish", m: "이기적인"}, {w: "Stubborn", m: "고집 센"},
+        {w: "Enthusiastic", m: "열정적인"}, {w: "Optimistic", m: "낙관적인"},
+        {w: "Pessimistic", m: "비관적인"}, {w: "Responsible", m: "책임감 있는"},
+        {w: "Reliable", m: "믿을 수 있는"}, {w: "Polite", m: "예의 바른"},
+        {w: "Rude", m: "무례한"}, {w: "Gentle", m: "부드러운"},
+        {w: "Strict", m: "엄격한"}, {w: "Nervous", m: "불안한"},
+        {w: "Terrified", m: "겁에 질린"}, {w: "Disappointed", m: "실망한"},
+        {w: "Satisfied", m: "만족한"}, {w: "Grateful", m: "감사하는"},
+        {w: "Jealous", m: "질투하는"}, {w: "Lonely", m: "외로운"},
+        {w: "Bored", m: "지루한"}, {w: "Curious", m: "궁금한"},
+        {w: "Confused", m: "혼란스러운"}, {w: "Ashamed", m: "부끄러운"},
+        {w: "Calm", m: "차분한"}, {w: "Aggressive", m: "공격적인"},
+        {w: "Sensitive", m: "민감한"}, {w: "Emotional", m: "감정적인"},
+        {w: "Cheerful", m: "쾌활한"}, {w: "Serious", m: "진지한"},
+        {w: "Lazy", m: "게으른"}, {w: "Diligent", m: "부지런한"},
+        {w: "Ambitious", m: "야심 있는"}, {w: "Modest", m: "겸손한"},
+        {w: "Annoyed", m: "짜증 난"}, {w: "Frustrated", m: "좌절한"},
+        {w: "Inspired", m: "영감을 받은"}, {w: "Proud", m: "자랑스러운"},
+        {w: "Comfortable", m: "편안한"}, {w: "Awkward", m: "어색한"},
+        {w: "Guilty", m: "죄책감 있는"}, {w: "Relieved", m: "안도하는"},
+        {w: "Stressed", m: "스트레스 받는"}, {w: "Sympathy", m: "동정심"}
+    ];
+
+    const educationSchool = [
+        {w: "Subject", m: "과목"}, {w: "Degree", m: "학위"},
+        {w: "Certificate", m: "자격증"}, {w: "Grade", m: "성적"},
+        {w: "Exam", m: "시험"}, {w: "Assignment", m: "과제"},
+        {w: "Scholarship", m: "장학금"}, {w: "Major", m: "전공"},
+        {w: "Graduate", m: "졸업하다"}, {w: "Enroll", m: "등록하다"},
+        {w: "Attend", m: "출석하다"}, {w: "Absent", m: "결석한"},
+        {w: "Lecture", m: "강의"}, {w: "Campus", m: "교정"},
+        {w: "Library", m: "도서관"}, {w: "Laboratory", m: "실험실"},
+        {w: "Research", m: "연구"}, {w: "Knowledge", m: "지식"},
+        {w: "Education", m: "교육"}, {w: "Instruction", m: "지시"},
+        {w: "Strategy", m: "전략"}, {w: "Analyze", m: "분석하다"},
+        {w: "Evaluate", m: "평가하다"}, {w: "Concentrate", m: "집중하다"},
+        {w: "Review", m: "검토하다"}, {w: "Presentation", m: "발표"},
+        {w: "Discussion", m: "토론"}, {w: "Literature", m: "문학"},
+        {w: "Science", m: "과학"}, {w: "History", m: "역사"},
+        {w: "Language", m: "언어"}, {w: "Physical", m: "신체의"},
+        {w: "Geography", m: "지리"}, {w: "Arithmetic", m: "산수"},
+        {w: "Vocabulary", m: "어휘"}, {w: "Grammar", m: "문법"},
+        {w: "Pronounce", m: "발음하다"}, {w: "Translate", m: "번역하다"},
+        {w: "Academic", m: "학업의"}, {w: "Technical", m: "기술적인"},
+        {w: "Intelligence", m: "지능"}, {w: "Talent", m: "재능"},
+        {w: "Ability", m: "능력"}, {w: "Potential", m: "잠재력"},
+        {w: "Understand", m: "이해하다"}, {w: "Memorize", m: "암기하다"},
+        {w: "Curriculum", m: "교육 과정"}, {w: "Elementary", m: "초등의"}, 
+        {w: "Secondary", m: "중등의"}
+    ];
+
+    const scienceTech = [
+        {w: "Advance", m: "진보"}, {w: "Device", m: "장치"},
+        {w: "Digital", m: "디지털의"}, {w: "Electronic", m: "전자의"},
+        {w: "Function", m: "기능"}, {w: "Innovation", m: "혁신"},
+        {w: "Invent", m: "발명하다"}, {w: "Mechanism", m: "기계 장치"},
+        {w: "Operate", m: "작동하다"}, {w: "Platform", m: "플랫폼"},
+        {w: "Satellite", m: "위성"}, {w: "Software", m: "소프트웨어"},
+        {w: "Technical", m: "기술적인"}, {w: "Gravity", m: "중력"},
+        {w: "Orbit", m: "궤도"}, {w: "Universe", m: "우주"},
+        {w: "Galaxy", m: "은하"}, {w: "Physical", m: "물리적인"},
+        {w: "Chemical", m: "화학적인"}, {w: "Biology", m: "생물학"},
+        {w: "Genetics", m: "유전학"}, {w: "Evolution", m: "진화"},
+        {w: "Species", m: "종"}, {w: "Organism", m: "유기체"},
+        {w: "Cell", m: "세포"}, {w: "Microscope", m: "현미경"},
+        {w: "Observation", m: "관찰"}, {w: "Hypothesis", m: "가설"},
+        {w: "Conclusion", m: "결론"}, {w: "Data", m: "데이터"},
+        {w: "Calculation", m: "계산"}, {w: "Formula", m: "공식"},
+        {w: "Laboratory", m: "실험실"}, {w: "Discovery", m: "발견"},
+        {w: "Expert", m: "전문가"}, {w: "Engineer", m: "기술자"},
+        {w: "Program", m: "프로그램"}, {w: "Network", m: "망"},
+        {w: "Access", m: "접근"}, {w: "Signal", m: "신호"},
+        {w: "Battery", m: "배터리"}, {w: "Energy", m: "에너지"},
+        {w: "Current", m: "전류"}, {w: "Voltage", m: "전압"},
+        {w: "Industry", m: "산업"}, {w: "Machine", m: "기계"},
+        {w: "Material", m: "재료"}, {w: "Solid", m: "고체의"},
+        {w: "Liquid", m: "액체의"}, {w: "Oxygen", m: "산소"}
+    ];
+
+    // 2. 통합 데이터베이스 생성 (중복 선언 해결 및 병합)
+    let megaDatabase = [
+        ...baseWords, 
+        ...personalityWords, 
+        ...educationSchool, 
+        ...scienceTech
+    ];
+
+    // 3. 9,000개 채우기 (가짜 데이터로 성능 테스트)
+    const currentLength = megaDatabase.length;
+    for(let i = 1; i <= (9000 - currentLength); i++) {
+        megaDatabase.push({w: `Voca_${i}`, m: `단어뜻_${i}`});
+    }
+
+    document.getElementById('db-count').innerText = megaDatabase.length.toLocaleString();
+
+    let sessionWords = [];
+    let curIdx = 0;
+    let score = 0;
+
+    function startQuest() {
+        sessionWords = [...megaDatabase].sort(() => Math.random() - 0.5).slice(0, 20);
+        curIdx = 0; score = 0;
+        switchScreen('quiz');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = sessionWords[curIdx];
+        document.getElementById('q-num').innerText = `STEP ${String(curIdx + 1).padStart(2, '0')}/20`;
+        document.getElementById('display-word').innerText = q.w;
+        document.getElementById('score-text').innerText = `SCORE: ${score * 5}`;
+
+        const area = document.getElementById('choice-area');
+        area.innerHTML = '';
+
+        let choices = [q.m];
+        while(choices.length < 4) {
+            let rand = megaDatabase[Math.floor(Math.random() * megaDatabase.length)].m;
+            if(!choices.includes(rand)) choices.push(rand);
+        }
+        choices.sort(() => Math.random() - 0.5);
+
+        choices.forEach(c => {
+            const btn = document.createElement('div');
+            btn.className = 'choice-btn';
+            btn.innerText = c;
+            btn.onclick = () => check(btn, c, q.m);
+            area.appendChild(btn);
+        });
+    }
+
+    function check(btn, sel, cor) {
+        const all = document.querySelectorAll('.choice-btn');
+        all.forEach(b => b.style.pointerEvents = 'none');
+
+        if(sel === cor) {
+            btn.classList.add('correct');
+            score++;
+            setTimeout(next, 400);
+        } else {
+            btn.classList.add('wrong');
+            all.forEach(b => { if(b.innerText === cor) b.classList.add('correct'); });
+            setTimeout(next, 1000);
+        }
+    }
+
+    function next() {
+        curIdx++;
+        if(curIdx < 20) renderQuestion();
+        else {
+            alert(`🔥 퀘스트 종료! 최종 점수: ${score * 5}점 / 100점`);
+            switchScreen('home');
+        }
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+</script>
+
+</body>
+</html>
